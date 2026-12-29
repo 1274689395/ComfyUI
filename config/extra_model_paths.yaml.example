@@ -1,0 +1,9 @@
+# 外部模型目录示例：把模型放在其它磁盘时使用
+# 复制为 config/extra_model_paths.yaml 后，scripts/start.sh 会自动加载
+comfyui:
+    base_path: /data/comfyui-models/
+    diffusion_models: diffusion_models/
+    text_encoders: text_encoders/
+    vae: vae/
+    loras: loras/
+    upscale_models: upscale_models/

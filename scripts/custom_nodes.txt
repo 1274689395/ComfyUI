@@ -1,0 +1,7 @@
+# 视频相关 custom nodes 清单，格式: 目录名|仓库地址
+# bootstrap.sh 会依次 clone 到 custom_nodes/ 并安装其 requirements.txt
+ComfyUI-Manager|https://github.com/ltdrdata/ComfyUI-Manager
+ComfyUI-VideoHelperSuite|https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite
+ComfyUI-KJNodes|https://github.com/kijai/ComfyUI-KJNodes
+ComfyUI-WanVideoWrapper|https://github.com/kijai/ComfyUI-WanVideoWrapper
+ComfyUI-GGUF|https://github.com/city96/ComfyUI-GGUF
