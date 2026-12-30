@@ -16,7 +16,9 @@ bash scripts/start.sh            # 默认 http://127.0.0.1:8188，LISTEN=0.0.0.0
 - GitHub Pages：仓库 Settings → Pages → Source 选 `GitHub Actions`，推送 `web/` 后自动发布
 - 新增模型：往 `web/workflows/` 放一份 API 格式 JSON（原生界面里「导出 (API)」得到），在 `web/workflows/manifest.json` 里登记节点映射即可，前端不用改
 
-> GitHub 本身没有 GPU：Pages 只托管这个 HTML，`Actions` 的 runner 也只有 CPU。真正跑模型的是你自己那台带 NVIDIA 显卡的机器，页面通过上面的后端地址连过去。页面在 https 下时后端也必须 https，否则浏览器会按混合内容拦掉。
+没有显卡也能跑：打开 [colab/ComfyUI_free_T4.ipynb](colab/ComfyUI_free_T4.ipynb)，在 Colab 免费 T4 上起 ComfyUI，脚本用 cloudflared 换出 https 地址，填进页面即可。显存只有 16GB，走 LTX-Video 2B 小参数；会话会断开，断了重跑。Kaggle / Lightning 用同一份 [colab/free_gpu_start.sh](colab/free_gpu_start.sh)。
+
+> GitHub 本身没有 GPU：Pages 只托管这个 HTML，`Actions` 的 runner 也只有 CPU（且条款不允许拿它跑模型）。真正跑模型的是你的显卡机器或租来的云 GPU，页面通过上面的后端地址连过去。页面在 https 下时后端也必须 https，否则浏览器会按混合内容拦掉。
 
 ---
 
