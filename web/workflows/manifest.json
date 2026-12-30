@@ -1,0 +1,42 @@
+{
+  "templates": [
+    {
+      "id": "wan22_t2v",
+      "name": "Wan 2.2 文生视频（14B / 原生节点）",
+      "file": "wan22_t2v.json",
+      "outputNode": "10",
+      "params": {
+        "prompt": ["5", "text"],
+        "negative": ["6", "text"],
+        "width": ["7", "width"],
+        "height": ["7", "height"],
+        "length": ["7", "length"],
+        "fps": ["10", "fps"],
+        "seed": ["8", "seed"],
+        "steps": ["8", "steps"],
+        "cfg": ["8", "cfg"],
+        "unet": ["1", "unet_name"],
+        "clip": ["2", "clip_name"],
+        "vae": ["3", "vae_name"]
+      }
+    },
+    {
+      "id": "ltxv_t2v",
+      "name": "LTX-Video 文生视频（2B / 原生节点）",
+      "file": "ltxv_t2v.json",
+      "outputNode": "8",
+      "params": {
+        "prompt": ["2", "text"],
+        "negative": ["3", "text"],
+        "width": ["4", "width"],
+        "height": ["4", "height"],
+        "length": ["4", "length"],
+        "fps": ["8", "fps"],
+        "seed": ["6", "seed"],
+        "steps": ["6", "steps"],
+        "cfg": ["6", "cfg"],
+        "ckpt": ["1", "ckpt_name"]
+      }
+    }
+  ]
+}

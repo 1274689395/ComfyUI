@@ -14,7 +14,7 @@ fi
 # shellcheck disable=SC1091
 source .venv/bin/activate
 
-ARGS=(--listen "${LISTEN:-127.0.0.1}" --port "${COMFY_PORT:-8188}")
+ARGS=(--listen "${LISTEN:-127.0.0.1}" --port "${COMFY_PORT:-8188}" --enable-cors-header "${CORS_ORIGIN:-*}")
 if [ -f "$ROOT/config/extra_model_paths.yaml" ]; then
   ARGS+=(--extra-model-paths-config "$ROOT/config/extra_model_paths.yaml")
 fi

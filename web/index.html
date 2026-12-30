@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频工作台 · ComfyUI</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f8;
+    --panel: #ffffff;
+    --text: #171717;
+    --muted: #6b7280;
+    --border: rgba(23, 23, 23, .12);
+    --brand: #4b3fe3;
+    --brand-on: #ffffff;
+    --danger: #e8463a;
+    --ok: #1dc981;
+    --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #131315;
+      --panel: #1c1c1f;
+      --text: #e8e8ea;
+      --muted: #9ca3af;
+      --border: rgba(232, 232, 234, .14);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 14px/1.55 -apple-system, "PingFang SC", "Segoe UI", system-ui, sans-serif;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+  header h1 { font-size: 15px; font-weight: 600; margin: 0 auto 0 0; }
+  .conn { display: flex; gap: 8px; align-items: center; }
+  .conn input { width: 240px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.on { background: var(--ok); }
+  .dot.err { background: var(--danger); }
+  main {
+    display: grid;
+    grid-template-columns: minmax(320px, 420px) 1fr;
+    gap: 16px;
+    padding: 16px 20px 40px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    .conn input { width: 160px; }
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .panel h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 0 0 12px;
+    letter-spacing: .02em;
+  }
+  label { display: block; margin-bottom: 12px; }
+  label > span { display: block; margin-bottom: 5px; color: var(--muted); font-size: 12px; }
+  input, select, textarea, button {
+    font: inherit;
+    color: inherit;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 9px;
+    width: 100%;
+  }
+  textarea { resize: vertical; min-height: 84px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: -1px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button { cursor: pointer; background: var(--panel); }
+  button:hover { border-color: var(--muted); }
+  button.primary {
+    background: var(--brand);
+    color: var(--brand-on);
+    border-color: var(--brand);
+    font-weight: 600;
+    padding: 10px;
+  }
+  button.primary:disabled { opacity: .5; cursor: default; }
+  details { margin: 8px 0 14px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+  .help { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+  .help code { font-family: ui-monospace, Menlo, monospace; }
+  .msg { margin-top: 12px; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+  .msg.error { color: var(--danger); }
+  .stage {
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    padding: 16px;
+  }
+  video { width: 100%; border-radius: var(--radius); display: block; background: #000; }
+  .bar { height: 4px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 14px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .3s ease; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .meta a { color: var(--brand); }
+  .linkbtn { display: inline-flex; align-items: center; gap: 6px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>视频工作台</h1>
+  <div class="conn">
+    <input id="backend" placeholder="http://127.0.0.1:8188" spellcheck="false">
+    <button id="test" style="width:auto">连接</button>
+    <span id="dot" class="dot"></span>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>参数</h2>
+    <label>
+      <span>模型 / 工作流</span>
+      <select id="template"></select>
+    </label>
+    <form id="form"></form>
+    <button id="run" class="primary">生成视频</button>
+    <div id="msg" class="msg"></div>
+    <p class="help">
+      后端需允许跨域：<code>bash scripts/start.sh</code> 已带 <code>--enable-cors-header</code>。
+      本页若部署在 https（如 GitHub Pages），后端也必须走 https，浏览器会拦下 http 请求。
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>结果</h2>
+    <div id="bar" class="bar" hidden><i></i></div>
+    <div id="stage" class="stage">还没有生成结果</div>
+    <div id="meta" class="meta"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const FIELDS = {
+  prompt:   { label: "提示词", type: "textarea", rows: 5 },
+  negative: { label: "负向提示词", type: "textarea", rows: 2 },
+  width:    { label: "宽度", type: "number", step: 16, min: 16 },
+  height:   { label: "高度", type: "number", step: 16, min: 16 },
+  length:   { label: "帧数", type: "number", step: 4, min: 1 },
+  fps:      { label: "帧率", type: "number", step: 1, min: 1 },
+  steps:    { label: "步数", type: "number", step: 1, min: 1 },
+  cfg:      { label: "CFG", type: "number", step: 0.1, min: 0 },
+  seed:     { label: "种子", type: "number", step: 1, min: 0, random: true },
+  unet:     { label: "主模型", type: "text", advanced: true },
+  clip:     { label: "文本编码器", type: "text", advanced: true },
+  vae:      { label: "VAE", type: "text", advanced: true },
+  ckpt:     { label: "检查点", type: "text", advanced: true },
+};
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  backend: "",
+  clientId: newClientId(),
+  templates: [],
+  current: null,
+  poll: null,
+};
+
+// 页面可能跑在 http 下（非安全上下文），crypto.randomUUID 不可用
+function newClientId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function api(path) {
+  return state.backend.replace(/\/+$/, "") + path;
+}
+
+function setMsg(text, isError) {
+  const el = $("msg");
+  el.textContent = text || "";
+  el.className = isError ? "msg error" : "msg";
+  el.hidden = !text;
+}
+
+function setDot(cls, title) {
+  const dot = $("dot");
+  dot.className = "dot" + (cls ? " " + cls : "");
+  dot.title = title || "";
+}
+
+async function connect() {
+  state.backend = $("backend").value.trim().replace(/\/+$/, "");
+  localStorage.setItem("comfyui.backend", state.backend);
+  if (!state.backend) {
+    setDot("", "未配置后端");
+    return;
+  }
+  try {
+    const res = await fetch(api("/system_stats"));
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const stats = await res.json();
+    const dev = (stats.devices || [])[0];
+    setDot("on", dev ? dev.name + " · " + (dev.vram_total / 1073741824).toFixed(0) + "GB" : "已连接");
+  } catch (err) {
+    setDot("err", "连不上：" + err.message);
+  }
+}
+
+async function loadTemplates() {
+  const res = await fetch("workflows/manifest.json", { cache: "no-cache" });
+  const manifest = await res.json();
+  state.templates = manifest.templates;
+  const sel = $("template");
+  sel.innerHTML = "";
+  for (const t of state.templates) {
+    const opt = document.createElement("option");
+    opt.value = t.id;
+    opt.textContent = t.name;
+    sel.append(opt);
+  }
+  const saved = localStorage.getItem("comfyui.template");
+  if (saved && state.templates.some((t) => t.id === saved)) sel.value = saved;
+  await selectTemplate(sel.value);
+}
+
+async function selectTemplate(id) {
+  const tpl = state.templates.find((t) => t.id === id);
+  state.current = { meta: tpl, graph: await (await fetch("workflows/" + tpl.file, { cache: "no-cache" })).json() };
+  localStorage.setItem("comfyui.template", id);
+  renderForm();
+}
+
+function currentValue(key) {
+  const [node, input] = state.current.meta.params[key];
+  return state.current.graph[node].inputs[input];
+}
+
+function renderForm() {
+  const params = state.current.meta.params;
+  const form = $("form");
+  form.innerHTML = "";
+  const advanced = document.createElement("details");
+  const advBody = document.createElement("div");
+
+  for (const key of Object.keys(FIELDS)) {
+    if (!(key in params)) continue;
+    const cfg = FIELDS[key];
+    const label = document.createElement("label");
+    const caption = document.createElement("span");
+    caption.textContent = cfg.label + (key === "length" ? "（Wan 建议 4n+1）" : "");
+    const el = document.createElement(cfg.type === "textarea" ? "textarea" : "input");
+    el.name = key;
+    el.value = currentValue(key);
+    if (cfg.type === "number") {
+      el.type = "number";
+      el.step = cfg.step;
+      el.min = cfg.min;
+    } else if (cfg.type === "text") {
+      el.type = "text";
+      el.spellcheck = false;
+    } else {
+      el.rows = cfg.rows || 3;
+    }
+    label.append(caption, el);
+
+    if (cfg.random) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "随机";
+      btn.style.flex = "0 0 64px";
+      btn.onclick = () => { el.value = Math.floor(Math.random() * 2 ** 32); };
+      row.append(el, btn);
+      label.replaceChildren(caption, row);
+    }
+
+    (cfg.advanced ? advBody : form).append(label);
+  }
+
+  if (advBody.children.length) {
+    const summary = document.createElement("summary");
+    summary.textContent = "模型文件（与实际磁盘文件名一致）";
+    advanced.append(summary, advBody);
+    form.append(advanced);
+  }
+}
+
+function buildPrompt() {
+  const graph = structuredClone(state.current.graph);
+  const data = new FormData($("form"));
+  for (const [key, target] of Object.entries(state.current.meta.params)) {
+    if (!data.has(key)) continue;
+    const cfg = FIELDS[key];
+    let value = data.get(key);
+    if (value === "" && cfg.type === "number") continue;
+    if (cfg.type === "number") value = Number(value);
+    const [node, input] = target;
+    graph[node].inputs[input] = value;
+  }
+  return graph;
+}
+
+function describeError(payload) {
+  const lines = [];
+  if (payload.error && payload.error.message) lines.push(payload.error.message);
+  for (const [node, info] of Object.entries(payload.node_errors || {})) {
+    for (const e of info.errors || []) lines.push(`节点 ${node}（${info.class_type}）：${e.message}`);
+  }
+  return lines.join("\n") || "提交失败";
+}
+
+async function run() {
+  if (!state.backend) {
+    setMsg("先填 ComfyUI 后端地址再连接。", true);
+    return;
+  }
+  $("run").disabled = true;
+  setMsg("已提交，等待排队…");
+  const started = Date.now();
+  showProgress(0, "排队");
+
+  let promptId;
+  try {
+    const res = await fetch(api("/prompt"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt: buildPrompt(), client_id: state.clientId }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(describeError(data));
+    if (data.node_errors && Object.keys(data.node_errors).length) throw new Error(describeError(data));
+    promptId = data.prompt_id;
+  } catch (err) {
+    setMsg(err.message, true);
+    endRun();
+    return;
+  }
+
+  state.poll = setInterval(async () => {
+    const secs = Math.round((Date.now() - started) / 1000);
+    try {
+      const res = await fetch(api("/history/" + promptId));
+      const entry = (await res.json())[promptId];
+      if (entry) {
+        const status = entry.status || {};
+        if (status.status_str === "error") {
+          setMsg("执行出错：" + JSON.stringify(status.messages || {}).slice(0, 400), true);
+          endRun();
+          return;
+        }
+        if (status.completed) {
+          showProgress(1, "完成 · " + secs + "s");
+          renderResult(entry);
+          setMsg("");
+          endRun();
+          return;
+        }
+      }
+      showProgress(null, "生成中 · " + secs + "s");
+    } catch (err) {
+      setMsg("查询进度失败：" + err.message, true);
+      endRun();
+    }
+  }, 1500);
+}
+
+function endRun() {
+  clearInterval(state.poll);
+  state.poll = null;
+  $("run").disabled = false;
+}
+
+function showProgress(ratio, text) {
+  $("bar").hidden = false;
+  const fill = $("bar").firstElementChild;
+  if (ratio === null) {
+    fill.style.width = "100%";
+    fill.style.opacity = ".35";
+  } else {
+    fill.style.opacity = "1";
+    fill.style.width = Math.max(4, ratio * 100) + "%";
+  }
+  if (text) $("msg").textContent = text;
+  $("msg").className = "msg";
+}
+
+function renderResult(entry) {
+  const nodeId = state.current.meta.outputNode;
+  const outputs = entry.outputs || {};
+  const files = (outputs[nodeId] && outputs[nodeId].images) || [];
+  const file = files[0];
+  if (!file) {
+    $("stage").textContent = "执行完成但没有找到视频输出，检查工作流的保存节点";
+    return;
+  }
+  const url = api("/view?" + new URLSearchParams({
+    filename: file.filename,
+    subfolder: file.subfolder || "",
+    type: file.type || "output",
+  }));
+  const video = document.createElement("video");
+  video.src = url;
+  video.controls = true;
+  video.autoplay = true;
+  video.loop = true;
+  $("stage").replaceChildren(video);
+  $("stage").style.border = "none";
+  $("stage").style.padding = "0";
+
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = file.filename;
+  a.textContent = "下载 " + file.filename;
+  $("meta").replaceChildren(a);
+}
+
+$("test").onclick = connect;
+$("run").onclick = run;
+$("template").onchange = (e) => selectTemplate(e.target.value);
+
+(async function init() {
+  $("backend").value = localStorage.getItem("comfyui.backend") || "http://127.0.0.1:8188";
+  try {
+    await loadTemplates();
+  } catch (err) {
+    setMsg("读取 workflows/manifest.json 失败（file:// 打开会被浏览器拦截，请用 http 服务或 GitHub Pages）：" + err.message, true);
+  }
+  connect();
+})();
+</script>
+</body>
+</html>
